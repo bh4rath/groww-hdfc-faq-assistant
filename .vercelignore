@@ -1,0 +1,15 @@
+__pycache__/
+*.py[cod]
+.git/
+.venv/
+.venv-light/
+venv/
+.cache/
+.pytest_cache/
+Data/
+scripts/
+tests/
+baseline.json
+after.json
+data/chroma/
+*.log

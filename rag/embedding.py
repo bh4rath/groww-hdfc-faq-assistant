@@ -1,27 +1,37 @@
 """Phase 3: Embedding.
 
-Embed chunks and questions with the same sentence-transformers model.
-Do not write to Chroma or call Groq.
+Embed chunks and questions with the same fastembed model.
+Do not write to the index or call Groq.
 """
 
 from __future__ import annotations
 
+from pathlib import Path
 from typing import Any
 
-MODEL_ID = "all-MiniLM-L6-v2"
+import numpy as np
+
+MODEL_ID = "sentence-transformers/all-MiniLM-L6-v2"
 BATCH_SIZE = 32
+MODELS_DIR = Path(__file__).resolve().parents[1] / "models"
 
 _model = None
 
 
 def get_model():
-    """Load sentence-transformers all-MiniLM-L6-v2 once per process."""
+    """Load fastembed TextEmbedding once per process."""
     global _model
     if _model is None:
-        from sentence_transformers import SentenceTransformer
+        from fastembed import TextEmbedding
 
-        _model = SentenceTransformer(MODEL_ID)
+        _model = TextEmbedding(model_name=MODEL_ID, cache_dir=str(MODELS_DIR))
     return _model
+
+
+def _l2_normalize(vectors: np.ndarray) -> np.ndarray:
+    norms = np.linalg.norm(vectors, axis=1, keepdims=True)
+    norms = np.where(norms == 0, 1.0, norms)
+    return vectors / norms
 
 
 def embed_texts(texts: list[str]) -> list[list[float]]:
@@ -29,13 +39,12 @@ def embed_texts(texts: list[str]) -> list[list[float]]:
     if not texts:
         return []
     model = get_model()
-    vectors = model.encode(
-        list(texts),
-        batch_size=BATCH_SIZE,
-        normalize_embeddings=True,
-        show_progress_bar=False,
-    )
-    return [vector.tolist() for vector in vectors]
+    vectors = list(model.embed(list(texts), batch_size=BATCH_SIZE))
+    arr = np.asarray(vectors, dtype=np.float32)
+    if arr.ndim == 1:
+        arr = arr.reshape(1, -1)
+    arr = _l2_normalize(arr)
+    return arr.astype(np.float32).tolist()
 
 
 def embed_chunks(chunks: list[dict]) -> list[dict]:
