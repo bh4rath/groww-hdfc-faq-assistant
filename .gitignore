@@ -1,0 +1,8 @@
+.env
+data/chroma/
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.cache/
+models/

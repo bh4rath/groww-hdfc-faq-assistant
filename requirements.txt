@@ -1,0 +1,8 @@
+httpx
+beautifulsoup4
+sentence-transformers
+chromadb
+groq
+fastapi
+uvicorn
+python-dotenv
