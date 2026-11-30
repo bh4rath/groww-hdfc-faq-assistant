@@ -60,6 +60,8 @@ Question path (runtime)
 
 > **Note:** the documents in `Data/` describe the original ChromaDB design. This branch currently uses `fastembed` and a local NumPy index (`index_data/`) instead; you do not need to run a database to use the app.
 
+Groq is the primary generation path using `qwen/qwen3.8-27b`. If `GROQ_API_KEY` is missing or the provider call fails, generation falls back to a short, deterministic extract from the retrieved chunks so the demo still returns a cited, facts-only answer. Set the key to use the model.
+
 ## Requirements
 
 - Python 3.11 or newer

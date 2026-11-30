@@ -51,9 +51,18 @@ def ask(body: AskRequest) -> dict[str, Any]:
                 status_code=503,
                 detail="Index has not been built. Run `python index.py` first.",
             ) from exc
-        raise
+        raise HTTPException(
+            status_code=502,
+            detail="Retrieval failed. Check the server logs.",
+        ) from exc
 
-    return generate_fact(redacted, retrieved)
+    try:
+        return generate_fact(redacted, retrieved)
+    except Exception as exc:
+        raise HTTPException(
+            status_code=502,
+            detail="Answer generation failed. Check the server logs.",
+        ) from exc
 
 
 HTML_PAGE = """<!doctype html>
@@ -581,11 +590,18 @@ HTML_PAGE = """<!doctype html>
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ question: q })
         });
-        const data = await resp.json().catch(() => ({}));
+        const raw = await resp.text();
+        let data = {};
+        try { data = raw ? JSON.parse(raw) : {}; } catch (parseError) { data = {}; }
         pending.remove();
         if (!resp.ok) {
+          let detail = data && data.detail;
+          if (Array.isArray(detail)) {
+            detail = detail.map(d => d.msg || d.message || d.type || '').filter(Boolean).join('; ');
+          }
+          if (detail && typeof detail !== 'string') detail = JSON.stringify(detail);
           addAssistant({
-            answer: data.detail || 'The request could not be completed.',
+            answer: String(detail || raw || 'The request could not be completed.').slice(0, 300),
             citation: { title: 'HDFC Mutual Fund', url: 'https://groww.in/mutual-funds/amc/hdfc-mutual-funds' },
             last_updated_from_sources: new Date().toISOString().slice(0, 10)
           });
